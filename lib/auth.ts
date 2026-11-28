@@ -33,3 +33,46 @@ export function isAuthenticated(request: Request) {
   const item = raw.split(";").map((x) => x.trim()).find((x) => x.startsWith(SESSION_COOKIE + "="));
   return verifySession(item ? decodeURIComponent(item.slice(SESSION_COOKIE.length + 1)) : undefined);
 }
+
+
+// New account-based identity layer. The legacy owner-session helpers above remain
+// temporarily for the terminal migration and will be removed after workspace
+// authorization has moved to Better Auth sessions.
+import { betterAuth } from "better-auth";
+import { Pool } from "pg";
+
+const databaseUrl = process.env.CLOUDCLI_DATABASE_URL;
+const authSecret = process.env.BETTER_AUTH_SECRET;
+const baseURL = process.env.BETTER_AUTH_URL
+  || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
+if (!databaseUrl) console.warn("CloudCLI identity requires CLOUDCLI_DATABASE_URL.");
+if (!authSecret || authSecret.length < 32) console.warn("CloudCLI identity requires BETTER_AUTH_SECRET (32+ characters).");
+
+const authPool = new Pool({
+  connectionString: databaseUrl,
+  max: 5,
+  idleTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 5_000,
+  ssl: databaseUrl?.includes("sslmode=require") ? { rejectUnauthorized: false } : undefined,
+});
+
+export const auth = betterAuth({
+  appName: "CloudCLI",
+  baseURL,
+  secret: authSecret,
+  database: authPool,
+  trustedOrigins: [baseURL],
+  socialProviders: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    ? {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        },
+      }
+    : {},
+  session: {
+    expiresIn: 60 * 60 * 24 * 14,
+    updateAge: 60 * 60 * 24,
+  },
+});
