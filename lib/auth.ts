@@ -34,10 +34,8 @@ export function isAuthenticated(request: Request) {
   return verifySession(item ? decodeURIComponent(item.slice(SESSION_COOKIE.length + 1)) : undefined);
 }
 
-
-// New account-based identity layer. The legacy owner-session helpers above remain
-// temporarily for the terminal migration and will be removed after workspace
-// authorization has moved to Better Auth sessions.
+// Account identity is intentionally separate from the legacy terminal session.
+// The old helpers stay until terminal access is mapped to isolated user workspaces.
 import { betterAuth } from "better-auth";
 import { Pool } from "pg";
 
@@ -46,15 +44,14 @@ const authSecret = process.env.BETTER_AUTH_SECRET;
 const baseURL = process.env.BETTER_AUTH_URL
   || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
 
-if (!databaseUrl) console.warn("CloudCLI identity requires CLOUDCLI_DATABASE_URL.");
-if (!authSecret || authSecret.length < 32) console.warn("CloudCLI identity requires BETTER_AUTH_SECRET (32+ characters).");
+if (!databaseUrl) throw new Error("CloudCLI identity is not configured: CLOUDCLI_DATABASE_URL is missing.");
+if (!authSecret || authSecret.length < 32) throw new Error("CloudCLI identity is not configured: BETTER_AUTH_SECRET must contain at least 32 characters.");
 
 const authPool = new Pool({
   connectionString: databaseUrl,
   max: 5,
   idleTimeoutMillis: 10_000,
   connectionTimeoutMillis: 5_000,
-  ssl: databaseUrl?.includes("sslmode=require") ? { rejectUnauthorized: false } : undefined,
 });
 
 export const auth = betterAuth({
