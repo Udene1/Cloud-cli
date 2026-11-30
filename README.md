@@ -17,7 +17,7 @@ A private, browser-based cloud command centre built with Next.js and Vercel Sand
 - `@vercel/sandbox` creates/resumes the named `cloudcli-workspace` microVM.
 - Each command runs inside that microVM, separate from the web app.
 - The sandbox is stopped after each command so its filesystem can be snapshotted and resumed.
-- No database is required for the first version.
+- Neon PostgreSQL stores dashboard-generated API-key hashes and metadata.
 
 ## Required Vercel environment variables
 
