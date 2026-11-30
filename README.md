@@ -113,6 +113,8 @@ Workspace file operations and the initial working directory are constrained to `
 **Security:** This is an owner-level execution credential. Anyone holding the MCP token can read and modify workspace files and run shell commands in the persistent sandbox, including commands that may access credentials already installed in that sandbox. Only connect trusted MCP clients. Keep the token encrypted, never paste it into project files or chat, and rotate it immediately if exposed. CloudCLI does not send its Vercel application environment variables to the sandbox through this MCP endpoint.
 
 
+For the Doer connection flow, bearer-token handling, current read/write limitations, and safe verification steps, see [docs/doer-connection.md](docs/doer-connection.md).
+
 ### Connecting an MCP client
 
 Use the deployed HTTPS endpoint as a remote Streamable HTTP MCP server. Configure the client to send the `CLOUDCLI_MCP_TOKEN` value as a Bearer authorization header. The endpoint must be reachable by the MCP client; if Vercel Deployment Protection is enabled, allow the remote client to reach the MCP route or use a deployment configuration that supports authenticated external MCP traffic. Do not disable the MCP bearer-token check.
