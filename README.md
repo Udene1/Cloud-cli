@@ -85,7 +85,7 @@ CloudCLI exposes a stateless MCP Streamable HTTP endpoint at `/api/mcp`. The con
 Generate an API key in the CloudCLI dashboard. MCP clients must send it as:
 
 ```http
-Authorization: Bearer <CLOUDCLI_MCP_TOKEN>
+Authorization: Bearer <API_KEY>
 ```
 
 Endpoint: `https://<your-cloudcli-host>/api/mcp`
