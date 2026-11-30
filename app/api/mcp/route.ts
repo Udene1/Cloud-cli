@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import path from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { getWorkspaceSandbox, assertSafePath, workspacePath, WORKSPACE_ROOT, MAX_TEXT_FILE } from "@/lib/workspace";
+import { validateApiKey } from "@/lib/api-keys";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -14,11 +15,13 @@ const REPO_ROOT = path.join(WORKSPACE_ROOT, "repositories");
 type JsonRpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 type ToolResult = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
 
-function authorized(request: NextRequest) {
+async function authorized(request: NextRequest) {
   const expected = process.env.CLOUDCLI_MCP_TOKEN;
   const header = request.headers.get("authorization") || "";
   const supplied = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!expected || expected.length < 32 || !supplied) return false;
+  if (!supplied) return false;
+  if (await validateApiKey(supplied)) return true;
+  if (!expected || expected.length < 32) return false;
   const a = Buffer.from(expected);
   const b = Buffer.from(supplied);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -257,7 +260,7 @@ async function callTool(name: string, rawArgs: unknown): Promise<ToolResult> {
 }
 
 export async function POST(request: NextRequest) {
-  if (!authorized(request)) return NextResponse.json({ error: "Unauthorized. Configure CLOUDCLI_MCP_TOKEN and send it as a Bearer token." }, { status: 401 });
+  if (!await authorized(request)) return NextResponse.json({ error: "Unauthorized. Configure CLOUDCLI_MCP_TOKEN and send it as a Bearer token." }, { status: 401 });
   let message: JsonRpcRequest;
   try { message = await request.json(); } catch { return rpcError(null, -32700, "Parse error."); }
   if (message.jsonrpc !== "2.0" || typeof message.method !== "string") return rpcError(message.id, -32600, "Invalid JSON-RPC request.");
