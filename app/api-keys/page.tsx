@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 
 type ApiKey = { id: string; name: string; key_prefix: string; created_at: string; last_used_at: string | null; revoked_at: string | null };
@@ -26,7 +26,7 @@ export default function ApiKeysPage() {
   }
   useEffect(() => { void load(); }, []);
 
-  async function generate(event: React.FormEvent) {
+  async function generate(event: FormEvent) {
     event.preventDefault();
     setError("");
     setSaving(true);
