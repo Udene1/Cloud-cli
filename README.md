@@ -78,11 +78,11 @@ CloudCLI then lists your repositories and can clone them into /vercel/sandbox/re
 
 GitHub CLI stores its OAuth credential in the private persistent Sandbox user configuration, not in the browser or CloudCLI's application environment. The GitHub API routes are protected by the CloudCLI owner session and expose only fixed Git operations; they do not accept arbitrary shell commands. The commit action blocks common secret filenames (such as .env, private keys, and credential files), but always inspect the staged diff before publishing. Disconnect with gh auth logout --hostname github.com in the terminal; this removes the CLI's stored GitHub credential from the workspace.
 
-## MCP server (foundation)
+## API keys and agent API\n\nOpen **API Keys** in the CloudCLI dashboard to generate, label, copy once, and revoke credentials. The same API key authenticates both MCP and the agent-facing HTTP API. CloudCLI stores only SHA-256 hashes in PostgreSQL; set `DATABASE_URL` before generating keys. See [docs/api-keys.md](docs/api-keys.md) for the endpoint contract.\n\n## MCP server
 
 CloudCLI exposes a stateless MCP Streamable HTTP endpoint at `/api/mcp`. The connected model supplies reasoning; CloudCLI supplies persistent workspace, shell execution, and GitHub operations through one MCP connection.
 
-Configure `CLOUDCLI_MCP_TOKEN` as an encrypted Vercel environment variable (Production, Preview, and Development as appropriate). Generate a high-entropy random token of at least 32 characters. MCP clients must send it as:
+Generate an API key in the CloudCLI dashboard. MCP clients must send it as:
 
 ```http
 Authorization: Bearer <CLOUDCLI_MCP_TOKEN>
