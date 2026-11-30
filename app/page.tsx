@@ -120,7 +120,7 @@ export default function Home() {
       <button className={tab === "Quick commands" ? "nav active" : "nav"} onClick={() => setTab("Quick commands")}>⚡ &nbsp; Quick commands</button>
       <button className={tab === "Files" ? "nav active" : "nav"} onClick={() => setTab("Files")}>▤ &nbsp; Files</button>
       <button className={tab === "GitHub" ? "nav active" : "nav"} onClick={() => setTab("GitHub")}>⑂ &nbsp; GitHub</button>
-      <a className="nav" href="/api-keys">⌘ &nbsp; API Keys</a>
+      <a className="nav active" href="/api-keys">⌘ &nbsp; API Keys</a>
       <div className="side-bottom"><div className="online"><i/> <span><b>Sandbox ready</b><small>Persistent workspace</small></span></div><button className="account" onClick={logout}><span className="avatar">K</span><span><b>Owner workspace</b><small>Sign out</small></span></button></div>
     </aside>
     <section className="main">
