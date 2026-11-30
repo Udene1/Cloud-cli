@@ -25,6 +25,7 @@ Set these as **Encrypted** variables for Production, Preview and Development:
 
 - `CLOUDCLI_PASSWORD`: private workspace login password.
 - `CLOUDCLI_SESSION_SECRET`: random secret of at least 32 characters.
+- `DATABASE_URL`: Neon-compatible PostgreSQL connection string, required for API-key management. The API-key table is created automatically on first use.
 
 Optional:
 
