@@ -51,7 +51,7 @@ export async function createApiKey(name: string) {
   const prefix = secret.slice(0, 16);
   await sql`INSERT INTO cloudcli_api_keys (id, name, key_hash, key_prefix)
     VALUES (${id}, ${name}, ${digest(secret)}, ${prefix})`;
-  return { id, name, key, prefix, createdAt: new Date().toISOString() , key: secret };
+  return { id, name, key: secret, prefix, createdAt: new Date().toISOString() };
 }
 
 export async function revokeApiKey(id: string) {
