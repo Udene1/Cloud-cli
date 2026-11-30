@@ -5,14 +5,14 @@ CloudCLI is a private, single-owner execution workspace. Doer connects to it as 
 ## CloudCLI configuration
 
 1. Deploy this CloudCLI branch to the intended Vercel project.
-2. Add `CLOUDCLI_MCP_TOKEN` as an encrypted environment variable for the deployment environment. Use a high-entropy random value of at least 32 characters.
+2. Open **API Keys** in the CloudCLI dashboard and generate a key labelled `Doer`. Copy it once and store it in Doer as the connection bearer credential.
 3. Keep the token out of source files, terminal output, logs, and model prompts. Anyone holding it has owner-level access to the CloudCLI sandbox.
 4. The remote MCP endpoint is:
    `https://<your-cloudcli-host>/api/mcp`
 5. The endpoint accepts HTTPS POST requests with JSON-RPC and:
-   `Authorization: Bearer <CLOUDCLI_MCP_TOKEN>`
+   `Authorization: Bearer <API_KEY>`
 
-The MCP route supports initialization, tool discovery, tool calls, notifications, and stateless Streamable HTTP responses. It does not require a separate CloudCLI API key or an MCP session database.
+The MCP route supports initialization, tool discovery, tool calls, notifications, and stateless Streamable HTTP responses. The same dashboard-generated API key also authenticates the agent-facing HTTP API at `/api/agent`.
 
 ## Doer connection settings
 
@@ -23,7 +23,7 @@ Register a remote MCP connection in Doer using:
 - Provider credential: store the CloudCLI token as the connection's bearer/access token (not in the endpoint URL)
 - Host trust: Doer's operator must allowlist the exact CloudCLI hostname for MCP discovery; read execution additionally requires that hostname in its read-only trust list.
 
-Doer injects the stored bearer credential server-side. The token must never be returned to an AI client or placed in a tool argument.
+Doer injects the stored bearer credential server-side. The API key must never be returned to an AI client or placed in a tool argument.
 
 ## Current execution boundary
 
