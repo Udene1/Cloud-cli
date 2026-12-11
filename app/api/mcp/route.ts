@@ -22,7 +22,7 @@ async function authorized(request: NextRequest) {
   const header = request.headers.get("authorization") || "";
   const supplied = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!supplied) return false;
-  if (await validateApiKey(supplied)) return true;
+  if (await validateApiKey(supplied, "mcp")) return true;
   if (!expected || expected.length < 32) return false;
   const a = Buffer.from(expected);
   const b = Buffer.from(supplied);
