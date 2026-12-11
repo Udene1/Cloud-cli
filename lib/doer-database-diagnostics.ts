@@ -7,9 +7,12 @@ import { neon } from "@neondatabase/serverless";
  * DOER_DATABASE_READONLY_URL with a dedicated PostgreSQL role that has
  * SELECT-only access to the Doer schema. Never point this at an owner URL.
  */
+type DiagnosticsRow = Record<string, unknown>;
+type DiagnosticsSql = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<DiagnosticsRow[]>;
+
 type DiagnosticsOptions = {
   connectionString?: string;
-  createSql?: (connectionString: string) => ReturnType<typeof neon>;
+  createSql?: (connectionString: string) => DiagnosticsSql;
 };
 
 export async function inspectDoerDatabase(options: DiagnosticsOptions = {}) {
@@ -34,7 +37,9 @@ export async function inspectDoerDatabase(options: DiagnosticsOptions = {}) {
   }
 
   try {
-    const sql = (options.createSql ?? neon)(connectionString);
+    const sql: DiagnosticsSql = options.createSql
+      ? options.createSql(connectionString)
+      : neon(connectionString) as unknown as DiagnosticsSql;
     const migrationRows = await sql`SELECT to_regclass('public."_prisma_migrations"') AS migration_table`;
     const migrationTable = migrationRows[0]?.migration_table ?? null;
     const tableRows = await sql`
