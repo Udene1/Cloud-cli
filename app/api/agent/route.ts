@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ error: "Unknown action. Supported POST actions: workspace.write, terminal.execute." }, { status: 400 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Agent API request failed." }, { status: 500 });
+    return NextResponse.json({ error: safeOutput(error instanceof Error ? error.message : "Agent API request failed.", 2000) }, { status: 500, headers: noStore });
   } finally {
     if (sandbox) await sandbox.stop().catch(() => undefined);
   }
