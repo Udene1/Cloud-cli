@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateApiKey } from "@/lib/api-keys";
+import { redactSensitiveText } from "@/lib/secret-redaction";
 import { getWorkspaceSandbox, assertSafePath, workspacePath, WORKSPACE_ROOT, MAX_TEXT_FILE } from "@/lib/workspace";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+const MAX_OUTPUT = 24000;
+const noStore = { "Cache-Control": "no-store" };
+function safeOutput(value: string, limit = MAX_OUTPUT) {
+  return redactSensitiveText(value).slice(0, limit);
+}
+
 async function authorized(request: NextRequest) {
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  return validateApiKey(token);
+  return validateApiKey(token, "agent");
 }
 
 export async function GET(request: NextRequest) {
@@ -42,11 +49,11 @@ export async function GET(request: NextRequest) {
       await assertSafePath(sandbox, target);
       const stat = await sandbox.fs.stat(target);
       if (!stat.isFile() || stat.size > MAX_TEXT_FILE) return NextResponse.json({ error: "File is missing, not a file, or exceeds 512 KB." }, { status: 400 });
-      return NextResponse.json({ path: target.slice(WORKSPACE_ROOT.length), content: await sandbox.fs.readFile(target, "utf8") });
+      return NextResponse.json({ path: target.slice(WORKSPACE_ROOT.length), content: safeOutput(await sandbox.fs.readFile(target, "utf8")) }, { headers: noStore });
     }
     return NextResponse.json({ error: "Unknown action. Request ?action=capabilities for supported actions." }, { status: 400 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Agent API request failed." }, { status: 500 });
+    return NextResponse.json({ error: safeOutput(error instanceof Error ? error.message : "Agent API request failed.", 2000) }, { status: 500, headers: noStore });
   } finally {
     if (sandbox) await sandbox.stop().catch(() => undefined);
   }
@@ -66,14 +73,14 @@ export async function POST(request: NextRequest) {
       const target = workspacePath(body.path);
       await assertSafePath(sandbox, target, true);
       await sandbox.fs.writeFile(target, body.content, "utf8");
-      return NextResponse.json({ ok: true, path: target.slice(WORKSPACE_ROOT.length) });
+      return NextResponse.json({ ok: true, path: target.slice(WORKSPACE_ROOT.length) }, { headers: noStore });
     }
     if (body?.action === "terminal.execute") {
       if (typeof body.command !== "string" || !body.command.trim() || body.command.length > 3000) return NextResponse.json({ error: "Command must be 1–3000 characters." }, { status: 400 });
       const cwd = workspacePath(typeof body.cwd === "string" ? body.cwd : ".");
       await assertSafePath(sandbox, cwd);
       const result = await sandbox.runCommand({ cmd: "bash", args: ["-lc", body.command], cwd });
-      return NextResponse.json({ ok: result.exitCode === 0, exitCode: result.exitCode, stdout: (await result.stdout()).slice(0, 24000), stderr: (await result.stderr()).slice(0, 24000) });
+      return NextResponse.json({ ok: result.exitCode === 0, exitCode: result.exitCode, stdout: safeOutput(await result.stdout()), stderr: safeOutput(await result.stderr()) }, { headers: noStore });
     }
     return NextResponse.json({ error: "Unknown action. Supported POST actions: workspace.write, terminal.execute." }, { status: 400 });
   } catch (error) {
