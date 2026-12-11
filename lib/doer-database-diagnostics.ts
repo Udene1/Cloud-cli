@@ -7,8 +7,13 @@ import { neon } from "@neondatabase/serverless";
  * DOER_DATABASE_READONLY_URL with a dedicated PostgreSQL role that has
  * SELECT-only access to the Doer schema. Never point this at an owner URL.
  */
-export async function inspectDoerDatabase() {
-  const connectionString = process.env.DOER_DATABASE_READONLY_URL;
+type DiagnosticsOptions = {
+  connectionString?: string;
+  createSql?: (connectionString: string) => ReturnType<typeof neon>;
+};
+
+export async function inspectDoerDatabase(options: DiagnosticsOptions = {}) {
+  const connectionString = options.connectionString ?? process.env.DOER_DATABASE_READONLY_URL;
   if (!connectionString) {
     return {
       configured: false,
@@ -29,7 +34,7 @@ export async function inspectDoerDatabase() {
   }
 
   try {
-    const sql = neon(connectionString);
+    const sql = (options.createSql ?? neon)(connectionString);
     const migrationRows = await sql`SELECT to_regclass('public."_prisma_migrations"') AS migration_table`;
     const migrationTable = migrationRows[0]?.migration_table ?? null;
     const tableRows = await sql`
@@ -37,7 +42,7 @@ export async function inspectDoerDatabase() {
       FROM pg_catalog.pg_tables
       WHERE schemaname = 'public'
       ORDER BY tablename
-      LIMIT 200
+      LIMIT 201
     `;
 
     let migrations: Array<Record<string, unknown>> = [];
@@ -47,23 +52,23 @@ export async function inspectDoerDatabase() {
         SELECT migration_name, finished_at, rolled_back_at, applied_steps_count
         FROM public."_prisma_migrations"
         ORDER BY started_at DESC
-        LIMIT 100
+        LIMIT 101
       `;
-      migrations = rows.map((row) => ({
+      migrations = rows.slice(0, 100).map((row) => ({
         migrationName: row.migration_name,
         finishedAt: row.finished_at,
         rolledBackAt: row.rolled_back_at,
         appliedStepsCount: row.applied_steps_count
       }));
-      migrationsTruncated = rows.length === 100;
+      migrationsTruncated = rows.length > 100;
     }
 
     return {
       configured: true,
       host,
       migrationTablePresent: Boolean(migrationTable),
-      tables: tableRows.map((row) => row.tablename),
-      tablesTruncated: tableRows.length === 200,
+      tables: tableRows.slice(0, 200).map((row) => row.tablename),
+      tablesTruncated: tableRows.length > 200,
       migrations,
       migrationsTruncated
     };
