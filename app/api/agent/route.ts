@@ -15,7 +15,7 @@ function safeOutput(value: string, limit = MAX_OUTPUT) {
 async function authorized(request: NextRequest) {
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  return validateApiKey(token, "agent");
+  return validateApiKey(token);
 }
 
 export async function GET(request: NextRequest) {
