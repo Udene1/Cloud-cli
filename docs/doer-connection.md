@@ -25,14 +25,22 @@ Register a remote MCP connection in Doer using:
 
 Doer injects the stored bearer credential server-side. The API key must never be returned to an AI client or placed in a tool argument.
 
-## Current execution boundary
+## Execution and approval boundary
 
-Doer currently executes remote MCP tools only when the provider explicitly marks them read-only. CloudCLI's annotations intentionally distinguish:
+Doer classifies remote MCP tools from the live provider catalogue:
 
-- Read-only: workspace listing and file reading; GitHub connection status, repository listing/status, and pull-request listing.
-- Write or execution: file writes, directory creation, shell commands, repository cloning, branch changes, pulls, commits, pushes, and pull-request creation.
+- Tools explicitly marked read-only are registered as READ capabilities.
+- Tools without a read-only annotation, including file writes, shell commands and Git mutations, are registered as WRITE / HIGH risk and require approval.
+- Doer supports remote MCP WRITE execution through its exact-payload approval flow. The approved action is rechecked against the live tool catalogue, connection grant, capability schema and approval digest immediately before invocation.
+- Never mark shell or mutation tools read-only to bypass policy.
 
-Do not mark shell or write tools as read-only to bypass Doer's policy. With the current Doer execution boundary, discovery and read-only inspection can be connected and tested, but CloudCLI shell and mutation tools will remain unavailable through Doer until Doer adds a properly approval-gated remote-write executor. CloudCLI itself continues to expose those tools to explicitly trusted MCP clients.
+CloudCLI's `terminal_execute`, `workspace_write`, repository mutation and Git publishing tools can therefore be used through Doer only after an OWNER has approved the exact action payload and the calling AI client has a WRITE grant for that capability. Start with read-only tools and grant WRITE only when a real task requires it.
+
+### Doer database diagnostics
+
+CloudCLI provides a separate `doer_database_diagnostics` read-only MCP tool. It executes a fixed set of schema and Prisma migration-history queries on the CloudCLI server; callers cannot submit SQL. It returns only the database hostname, public table names, whether `public._prisma_migrations` exists, and bounded migration status metadata. It does not return credentials, row contents, or arbitrary query results.
+
+To enable it, configure `DOER_DATABASE_READONLY_URL` as an encrypted CloudCLI Vercel Production environment variable. It must belong to a dedicated PostgreSQL role with SELECT-only access to the Doer database. Do not reuse Doer's owner connection string or expose the credential to the sandbox. Until this variable is configured, the tool returns a safe `DOER_DATABASE_READONLY_URL_NOT_CONFIGURED` response.
 
 ## Compute dependency
 
