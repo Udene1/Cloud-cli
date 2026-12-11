@@ -34,6 +34,16 @@ test("redacts secret-like environment assignments while preserving labels", () =
   assert.doesNotMatch(output, /super-secret|private-value/);
 });
 
+test("redacts CloudCLI, Doer database and AWS environment variable names", () => {
+  const output = redactSensitiveText([
+    "CLOUDCLI_MCP_TOKEN=cloudcli-secret",
+    "DOER_DATABASE_READONLY_URL=postgresql://reader:secret@db.example.test/app",
+    "AWS_SECRET_ACCESS_KEY=aws-secret"
+  ].join("\n"));
+  assert.doesNotMatch(output, /cloudcli-secret|reader:secret|aws-secret/);
+  assert.equal((output.match(/\[REDACTED\]/g) || []).length, 3);
+});
+
 test("leaves ordinary command output unchanged", () => {
   const value = "tests passed\nbranch: feature/read-only-diagnostics\n";
   assert.equal(redactSensitiveText(value), value);
