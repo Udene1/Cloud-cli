@@ -3,6 +3,7 @@ import path from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { getWorkspaceSandbox, assertSafePath, workspacePath, WORKSPACE_ROOT, MAX_TEXT_FILE } from "@/lib/workspace";
 import { validateApiKey } from "@/lib/api-keys";
+import { inspectDoerDatabase } from "@/lib/doer-database-diagnostics";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -74,6 +75,7 @@ function clip(value: string) {
 }
 
 const TOOLS = [
+  { name: "doer_database_diagnostics", description: "Inspect the configured Doer PostgreSQL database using fixed read-only queries. Returns the database hostname, public table names, Prisma migration-table presence and migration status. Does not accept arbitrary SQL and does not expose credentials.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: "workspace_list", description: "List files and directories inside the persistent CloudCLI workspace.", inputSchema: { type: "object", properties: { path: { type: "string", description: "Workspace-relative path; defaults to the workspace root." } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: "workspace_read", description: "Read a UTF-8 text file in the persistent CloudCLI workspace (maximum 512 KB).", inputSchema: { type: "object", properties: { path: { type: "string", description: "Workspace-relative file path." } }, required: ["path"], additionalProperties: false }, annotations: { readOnlyHint: true } },
   { name: "workspace_write", description: "Create or replace a UTF-8 text file in the persistent CloudCLI workspace (maximum 512 KB).", inputSchema: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path", "content"], additionalProperties: false }, annotations: { destructiveHint: true } },
@@ -96,6 +98,7 @@ async function callTool(name: string, rawArgs: unknown): Promise<ToolResult> {
   const args = objectArg(rawArgs);
   let sandbox: Awaited<ReturnType<typeof getWorkspaceSandbox>> | undefined;
   try {
+    if (name === "doer_database_diagnostics") return textResult(await inspectDoerDatabase());
     sandbox = await getWorkspaceSandbox();
     if (name === "workspace_list") {
       const target = workspacePath(typeof args.path === "string" ? args.path : ".");
