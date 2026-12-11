@@ -15,7 +15,7 @@ const SECRET_PATTERNS: RegExp[] = [
   /\bBearer\s+[A-Za-z0-9._~+\/-]{20,}/gi,
   /\bpostgres(?:ql)?:\/\/[^\s/@:]+:[^\s/@]+@[^\s]+/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
-  /((?:API[_-]?KEY|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|CLIENT[_-]?SECRET|SECRET|PASSWORD|PASSWD|CREDENTIALS?)\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi,
+  /((?:[A-Z0-9]+[_-])*(?:API[_-]?KEY|KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|(?:DATABASE|POSTGRES|NEON)(?:[_-][A-Z0-9]+)*[_-]?URL)\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi,
 ];
 
 export function redactSensitiveText(value: string): string {
