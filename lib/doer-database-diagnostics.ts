@@ -28,36 +28,52 @@ export async function inspectDoerDatabase() {
     return { configured: false, code: "INVALID_DATABASE_CONFIGURATION" };
   }
 
-  const sql = neon(connectionString);
-  const migrationRows = await sql`SELECT to_regclass('public."_prisma_migrations"') AS migration_table`;
-  const migrationTable = migrationRows[0]?.migration_table ?? null;
-  const tableRows = await sql`
-    SELECT tablename
-    FROM pg_catalog.pg_tables
-    WHERE schemaname = 'public'
-    ORDER BY tablename
-  `;
-
-  let migrations: Array<Record<string, unknown>> = [];
-  if (migrationTable) {
-    const rows = await sql`
-      SELECT migration_name, finished_at, rolled_back_at, applied_steps_count
-      FROM public."_prisma_migrations"
-      ORDER BY started_at
+  try {
+    const sql = neon(connectionString);
+    const migrationRows = await sql`SELECT to_regclass('public."_prisma_migrations"') AS migration_table`;
+    const migrationTable = migrationRows[0]?.migration_table ?? null;
+    const tableRows = await sql`
+      SELECT tablename
+      FROM pg_catalog.pg_tables
+      WHERE schemaname = 'public'
+      ORDER BY tablename
+      LIMIT 200
     `;
-    migrations = rows.map((row) => ({
-      migrationName: row.migration_name,
-      finishedAt: row.finished_at,
-      rolledBackAt: row.rolled_back_at,
-      appliedStepsCount: row.applied_steps_count
-    }));
-  }
 
-  return {
-    configured: true,
-    host,
-    migrationTablePresent: Boolean(migrationTable),
-    tables: tableRows.map((row) => row.tablename),
-    migrations
-  };
+    let migrations: Array<Record<string, unknown>> = [];
+    let migrationsTruncated = false;
+    if (migrationTable) {
+      const rows = await sql`
+        SELECT migration_name, finished_at, rolled_back_at, applied_steps_count
+        FROM public."_prisma_migrations"
+        ORDER BY started_at DESC
+        LIMIT 100
+      `;
+      migrations = rows.map((row) => ({
+        migrationName: row.migration_name,
+        finishedAt: row.finished_at,
+        rolledBackAt: row.rolled_back_at,
+        appliedStepsCount: row.applied_steps_count
+      }));
+      migrationsTruncated = rows.length === 100;
+    }
+
+    return {
+      configured: true,
+      host,
+      migrationTablePresent: Boolean(migrationTable),
+      tables: tableRows.map((row) => row.tablename),
+      tablesTruncated: tableRows.length === 200,
+      migrations,
+      migrationsTruncated
+    };
+  } catch {
+    // Do not forward driver/server error text: it may contain SQL or connection details.
+    return {
+      configured: true,
+      host,
+      code: "DATABASE_DIAGNOSTICS_QUERY_FAILED",
+      message: "The read-only database connection was reached but the fixed diagnostics query failed. Check role grants and database availability."
+    };
+  }
 }
