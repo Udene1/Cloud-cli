@@ -5,14 +5,14 @@ CloudCLI is a private, single-owner execution workspace. Doer connects to it as 
 ## CloudCLI configuration
 
 1. Deploy this CloudCLI branch to the intended Vercel project.
-2. Open **API Keys** in the CloudCLI dashboard and generate a key labelled `Doer`. Copy it once and store it in Doer as the connection bearer credential.
-3. Keep the token out of source files, terminal output, logs, and model prompts. Anyone holding it has owner-level access to the CloudCLI sandbox.
+2. Open **API Keys** in the CloudCLI dashboard and generate a key labelled `Doer` with **MCP only** scope. Copy it once and store it in Doer as the connection bearer credential.
+3. Keep the token out of source files, terminal output, logs, and model prompts. Anyone holding it can invoke CloudCLI MCP tools, including shell and Git operations. The MCP-only scope prevents direct access to the separate Agent HTTP API, but the credential remains privileged.
 4. The remote MCP endpoint is:
    `https://<your-cloudcli-host>/api/mcp`
 5. The endpoint accepts HTTPS POST requests with JSON-RPC and:
    `Authorization: Bearer <API_KEY>`
 
-The MCP route supports initialization, tool discovery, tool calls, notifications, and stateless Streamable HTTP responses. The same dashboard-generated API key also authenticates the agent-facing HTTP API at `/api/agent`.
+The MCP route supports initialization, tool discovery, tool calls, notifications, and stateless Streamable HTTP responses. The Doer key must be **MCP only** and is rejected by `/api/agent`. Only Agent API or Full keys can authenticate to the separate agent-facing HTTP API.
 
 ## Doer connection settings
 
@@ -60,3 +60,10 @@ Tool discovery does not need to start the sandbox. Calling workspace or GitHub t
 All CloudCLI MCP tool results pass through a shared redaction layer before being returned to the caller. It covers common GitHub, Slack, Google, Stripe, AWS, bearer-token, JWT, PostgreSQL URL and secret-like environment assignment patterns. This is defence in depth: it does not guarantee protection against deliberately encoded or transformed secrets, so approval-gated shell execution must still be treated as privileged access.
 
 The redaction unit tests run with Node 24's built-in test runner via `npm test`. The repository CI workflow runs typecheck, tests and production build on pull requests and pushes to `main`.
+
+
+## API key scope enforcement
+
+CloudCLI API keys now carry an explicit protocol scope: `mcp`, `agent`, or `full`. New keys default to `mcp`; the Doer integration must use this scope. The database schema adds the scope column with a backward-compatible `full` default for existing keys. The MCP endpoint accepts MCP and Full keys; the Agent HTTP API accepts Agent and Full keys. This prevents a Doer MCP credential from being reused to call the separate HTTP agent API outside Doer's execution/approval path.
+
+The Agent HTTP API also applies the shared secret-redaction layer to file contents, terminal output and error messages, and sends responses with `Cache-Control: no-store`. Redaction remains defence in depth and does not replace access control.
