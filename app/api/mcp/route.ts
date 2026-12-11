@@ -4,6 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getWorkspaceSandbox, assertSafePath, workspacePath, WORKSPACE_ROOT, MAX_TEXT_FILE } from "@/lib/workspace";
 import { validateApiKey } from "@/lib/api-keys";
 import { inspectDoerDatabase } from "@/lib/doer-database-diagnostics";
+import { redactSensitiveText } from "@/lib/secret-redaction";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -40,7 +41,8 @@ function rpcError(id: JsonRpcRequest["id"], code: number, message: string) {
   });
 }
 function textResult(value: unknown, isError = false): ToolResult {
-  const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const raw = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const text = redactSensitiveText(raw);
   return { content: [{ type: "text", text: text.slice(0, MAX_OUTPUT) }], ...(isError ? { isError: true } : {}) };
 }
 function objectArg(value: unknown): Record<string, unknown> {
