@@ -53,3 +53,10 @@ Tool discovery does not need to start the sandbox. Calling workspace or GitHub t
 3. Call `doer_database_diagnostics` only after configuring its dedicated read-only database credential.
 4. Call `workspace_list` and `github_connection` only after sandbox capacity is available.
 5. For a mutation test, use a disposable branch/workspace file and invoke it through Doer's approval proposal → OWNER approval → approved execution path. Never test shell or Git mutation using a READ-only client.
+
+
+## MCP output secret redaction
+
+All CloudCLI MCP tool results pass through a shared redaction layer before being returned to the caller. It covers common GitHub, Slack, Google, Stripe, AWS, bearer-token, JWT, PostgreSQL URL and secret-like environment assignment patterns. This is defence in depth: it does not guarantee protection against deliberately encoded or transformed secrets, so approval-gated shell execution must still be treated as privileged access.
+
+The redaction unit tests run with Node 24's built-in test runner via `npm test`. The repository CI workflow runs typecheck, tests and production build on pull requests and pushes to `main`.
