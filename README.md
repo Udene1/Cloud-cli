@@ -106,6 +106,7 @@ Initial tools:
 - `github_commit` — stage and commit changes, with common secret-file blocking.
 - `github_push` — publish the current branch to GitHub.
 - `github_list_pull_requests` / `github_create_pull_request` — inspect and open pull requests.
+- `doer_database_diagnostics` — run fixed, read-only schema and Prisma migration-history checks against Doer's configured database; does not accept arbitrary SQL.
 
 GitHub tools use the official `gh` CLI already authenticated in the persistent sandbox through the CloudCLI GitHub setup flow. Connect GitHub in the CloudCLI interface before calling these tools.
 
@@ -114,7 +115,7 @@ Workspace file operations and the initial working directory are constrained to `
 **Security:** This is an owner-level execution credential. Anyone holding the MCP token can read and modify workspace files and run shell commands in the persistent sandbox, including commands that may access credentials already installed in that sandbox. Only connect trusted MCP clients. Keep the token encrypted, never paste it into project files or chat, and rotate it immediately if exposed. CloudCLI does not send its Vercel application environment variables to the sandbox through this MCP endpoint.
 
 
-For the Doer connection flow, bearer-token handling, current read/write limitations, and safe verification steps, see [docs/doer-connection.md](docs/doer-connection.md).
+For the Doer connection flow, bearer-token handling, exact-payload approval boundary, and fixed database diagnostics setup, see [docs/doer-connection.md](docs/doer-connection.md). Configure `DOER_DATABASE_READONLY_URL` only with a dedicated SELECT-only database role; never reuse an owner connection string.
 
 ### Connecting an MCP client
 
