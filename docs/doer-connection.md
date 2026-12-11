@@ -21,7 +21,7 @@ Register a remote MCP connection in Doer using:
 - Connection kind: `MCP`
 - Endpoint URL: the CloudCLI endpoint above
 - Provider credential: store the CloudCLI token as the connection's bearer/access token (not in the endpoint URL)
-- Host trust: Doer's operator must allowlist the exact CloudCLI hostname for MCP discovery; read execution additionally requires that hostname in its read-only trust list.
+- Host trust: Doer's outbound transport validates public DNS and pins the HTTPS socket to a validated address; no separate hostname trust-list entry is required.
 
 Doer injects the stored bearer credential server-side. The API key must never be returned to an AI client or placed in a tool argument.
 
@@ -36,19 +36,20 @@ Doer classifies remote MCP tools from the live provider catalogue:
 
 CloudCLI's `terminal_execute`, `workspace_write`, repository mutation and Git publishing tools can therefore be used through Doer only after an OWNER has approved the exact action payload and the calling AI client has a WRITE grant for that capability. Start with read-only tools and grant WRITE only when a real task requires it.
 
-### Doer database diagnostics
+## Doer database diagnostics
 
-CloudCLI provides a separate `doer_database_diagnostics` read-only MCP tool. It executes a fixed set of schema and Prisma migration-history queries on the CloudCLI server; callers cannot submit SQL. It returns only the database hostname, public table names, whether `public._prisma_migrations` exists, and bounded migration status metadata. It does not return credentials, row contents, or arbitrary query results.
+CloudCLI provides a separate `doer_database_diagnostics` read-only MCP tool. It executes a fixed set of schema and Prisma migration-history queries on the CloudCLI server; callers cannot submit SQL. It returns only the database hostname, up to 200 public table names, whether `public._prisma_migrations` exists, and up to 100 recent migration status rows. Truncation flags indicate when either limit is reached. Driver error text is not returned, preventing connection details or SQL diagnostics from leaking through tool output.
 
-To enable it, configure `DOER_DATABASE_READONLY_URL` as an encrypted CloudCLI Vercel Production environment variable. It must belong to a dedicated PostgreSQL role with SELECT-only access to the Doer database. Do not reuse Doer's owner connection string or expose the credential to the sandbox. Until this variable is configured, the tool returns a safe `DOER_DATABASE_READONLY_URL_NOT_CONFIGURED` response.
+To enable it, configure `DOER_DATABASE_READONLY_URL` as an encrypted CloudCLI Vercel Production environment variable. It must belong to a dedicated PostgreSQL role with SELECT-only access to the Doer database and the required PostgreSQL catalogue metadata. Do not reuse Doer's owner connection string or expose the credential to the sandbox. Until this variable is configured, the tool returns a safe `DOER_DATABASE_READONLY_URL_NOT_CONFIGURED` response. If a fixed query fails, it returns `DATABASE_DIAGNOSTICS_QUERY_FAILED` without forwarding database-driver error details.
 
 ## Compute dependency
 
-Tool discovery does not need to start the sandbox. Calling workspace or GitHub tools does. If Vercel Sandbox capacity is unavailable or its snapshot-storage quota is exhausted, the connection can still be registered and discovered, but actual workspace operations will fail until compute capacity is available again.
+Tool discovery does not need to start the sandbox. Calling workspace or GitHub tools does. If Vercel Sandbox capacity is unavailable or its snapshot-storage quota is exhausted, the connection can still be registered and discovered, but actual workspace operations will fail until compute capacity is available again. The database diagnostics tool is server-side and does not start the sandbox.
 
 ## Safe connection test
 
 1. Initialize the remote MCP connection.
 2. List tools and verify the server name is `cloudcli`.
-3. Call `workspace_list` and `github_connection` only after sandbox capacity is available.
-4. Do not test `terminal_execute`, file writes, commits, pushes, or other mutation tools through Doer while its remote-write executor is unavailable.
+3. Call `doer_database_diagnostics` only after configuring its dedicated read-only database credential.
+4. Call `workspace_list` and `github_connection` only after sandbox capacity is available.
+5. For a mutation test, use a disposable branch/workspace file and invoke it through Doer's approval proposal → OWNER approval → approved execution path. Never test shell or Git mutation using a READ-only client.
